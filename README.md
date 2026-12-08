@@ -105,6 +105,76 @@ snapshot (`garage meta snapshot --all`) inside the metadata volume, so a
 consistent copy of the LMDB database is saved along with it. The data volume
 can be very large: check the backup repository and schedule.
 
+## Multi-node clustering over the WireGuard mesh (TODO)
+
+Garage can replicate data across the NS8 nodes of a cluster, over the
+WireGuard VPN mesh that already links them. This is **not implemented yet**:
+the module runs one independent Garage node per instance. This section keeps
+the design, so the work can be picked up.
+
+### Done
+
+- The design, validated against Garage v2.6.0 documentation and the real
+  image:
+  - Garage replication needs, on every node: the same `rpc_secret`, the same
+    `replication_factor`, and a `[rpc_public_addr]`/`bootstrap_peers` entry
+    pointing at the other nodes' VPN addresses.
+  - Every node's VPN address is in Redis, `node/<NODE_ID>/vpn` field
+    `ip_address` (10.5.4.0/24 by default).
+  - `layout assign -z <zone> -c <capacity> <node-id>` and
+    `layout apply --version <n>` work through `podman exec` on the
+    shell-less image (that is what `bin/garage-layout` does on one node).
+  - The RPC port (3901) can be published on the VPN address as well as
+    loopback (verified with Podman).
+  - `rpc_secret` is a hex string Garage accepts as a CLI argument
+    (`--rpc-secret`), so it can be passed between instances without a shared
+    file.
+
+### Pending
+
+1. **Shared cluster settings:** a `cluster/garage/config` Redis hash (RPC
+   secret, replication factor), created once by the first instance, so every
+   instance uses the same values. The RPC secret is then written to each
+   instance's `state/secrets/rpc_secret`.
+2. **Joining:** each instance registers `{node_id, vpn, zone, capacity}` in
+   `cluster/garage/members/<id>`; `garage.toml` gets `bootstrap_peers` from the
+   other members and `rpc_public_addr` set to its VPN address.
+3. **Coordinated layout:** one instance at a time (a Redis lock) reads every
+   member and assigns missing nodes before applying **one** layout version.
+   The other instances must never apply a version themselves (see below).
+4. **Replication factor setting** in the UI, propagated to the other
+   instances through an event (`service-garage-cluster-changed`) that
+   re-runs `configure-module` with their saved settings.
+5. **Removing a node:** `destroy-module` unregisters the node, but its role
+   stays in the layout until an administrator runs
+   `garage layout remove <node-id> && garage layout apply`.
+6. **Testing:** the QEMU CI is single-node. Multi-node needs a two-node
+   cluster in the test (or a documented manual test) before this ships.
+
+### Blockers and considerations
+
+- **One layout writer only.** Garage warns that several `layout apply` calls
+  for the same version make the cluster inconsistent: all layout changes must
+  go to a single node, then one apply. Our current per-node
+  `ExecStartPost` assignment must be replaced by the coordinator.
+- **The RPC secret is shared by design.** It cannot be a per-instance file
+  another instance's user cannot read. Putting it in a cluster-wide Redis key
+  is the equivalent of the IdP `register-client` exchange; it is not a user
+  password.
+- **`replication_factor` must be equal on every node and ≤ the node count.**
+  Changing it later is not supported by Garage without rebuilding the layout.
+- **Zones matter:** each node in its own zone (`node-<id>`) is what lets
+  Garage survive a node loss with replication factor 2 or 3.
+- **Backups change:** each node holds a subset of the data. Save
+  `garage-meta` from one healthy node (or all when `replication_factor` <
+  node count); the same objects may otherwise be backed up once per replica.
+- **Quorum:** with replication factor 3 a cluster needs a write quorum to
+  accept writes; a 2-node cluster with replication factor 2 cannot lose a node
+  for writes.
+- **The single S3 host** (`s3_host`) points at one node. Any node can serve
+  any request (the S3 gateway is stateless), so DNS round-robin or a load
+  balancer across the nodes' S3 hosts is an operator choice.
+
 ## Debug
 
 - Verify the environment variables:
