@@ -42,6 +42,25 @@
             "type": "boolean",
             "title": "HTTP to HTTPS redirection",
             "description": "Redirect all the HTTP requests to HTTPS"
+        },
+        "domains": {
+            "type": "array",
+            "description": "File hosting domains and their buckets",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "domain": {
+                        "type": "string"
+                    },
+                    "bucket": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "trace_sink": {
+            "type": "string",
+            "description": "OpenTelemetry OTLP endpoint for traces"
         }
     }
 }

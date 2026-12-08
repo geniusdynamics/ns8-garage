@@ -117,6 +117,60 @@
                 $t("settings.enabled")
               }}</template>
             </NsToggle>
+            <NsTextInput
+              :label="$t('settings.trace_sink')"
+              :helperText="$t('settings.trace_sink_hint')"
+              placeholder="http://collector:4317"
+              v-model.trim="traceSink"
+              class="mg-bottom"
+              :disabled="loading.getConfiguration || loading.configureModule"
+            />
+            <!-- file hosting domains -->
+            <h4 class="mg-bottom-sm">{{ $t("settings.file_domains") }}</h4>
+            <p class="mg-bottom">{{ $t("settings.file_domains_hint") }}</p>
+            <NsInlineNotification
+              v-if="error.domains"
+              kind="error"
+              :title="$t('settings.file_domains')"
+              :description="$t(error.domains)"
+              :showCloseButton="false"
+              class="mg-bottom"
+            />
+            <div
+              v-for="(entry, index) in domains"
+              :key="index"
+              class="domain-row"
+            >
+              <NsTextInput
+                v-model.trim="entry.domain"
+                :label="$t('settings.domain')"
+                placeholder="files.example.org"
+                class="mg-bottom domain-field"
+              />
+              <NsTextInput
+                v-model.trim="entry.bucket"
+                :label="$t('settings.bucket')"
+                placeholder="tenant-a"
+                class="mg-bottom domain-field"
+              />
+              <NsButton
+                kind="ghost"
+                :icon="TrashCan20"
+                :disabled="loading.configureModule"
+                @click="removeDomain(index)"
+              >
+                {{ $t("settings.remove") }}
+              </NsButton>
+            </div>
+            <NsButton
+              kind="ghost"
+              :icon="Add20"
+              :disabled="loading.configureModule"
+              class="mg-bottom"
+              @click="addDomain"
+            >
+              {{ $t("settings.add_domain") }}
+            </NsButton>
             <cv-row v-if="error.configureModule">
               <cv-column>
                 <NsInlineNotification
@@ -207,6 +261,8 @@ export default {
       s3Host: "",
       webEnabled: true,
       webHost: "",
+      domains: [],
+      traceSink: "",
       isLetsEncryptEnabled: false,
       isLetsEncryptCurrentlyEnabled: false,
       isHttpToHttpsEnabled: true,
@@ -221,6 +277,7 @@ export default {
         host: "",
         s3_host: "",
         web_host: "",
+        domains: "",
         lets_encrypt: "",
         http2https: "",
         getStatus: false,
@@ -254,6 +311,12 @@ export default {
   methods: {
     goToCertificates() {
       this.core.$router.push("/settings/tls-certificates");
+    },
+    addDomain() {
+      this.domains.push({ domain: "", bucket: "" });
+    },
+    removeDomain(index) {
+      this.domains.splice(index, 1);
     },
     async getStatus() {
       this.loading.getStatus = true;
@@ -344,6 +407,8 @@ export default {
       this.s3Host = config.s3_host;
       this.webEnabled = config.web_enabled;
       this.webHost = config.web_host;
+      this.domains = (config.domains || []).map((entry) => ({ ...entry }));
+      this.traceSink = config.trace_sink;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isLetsEncryptCurrentlyEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
@@ -371,6 +436,17 @@ export default {
           this.focusElement("webHost");
         }
         isValidationOk = false;
+      }
+      // Each domain row needs both values
+      this.error.domains = "";
+      for (const entry of this.domains) {
+        if (
+          (entry.domain && !entry.bucket) ||
+          (!entry.domain && entry.bucket)
+        ) {
+          this.error.domains = "settings.domain_incomplete";
+          isValidationOk = false;
+        }
       }
       return isValidationOk;
     },
@@ -430,6 +506,13 @@ export default {
             s3_host: this.s3Host,
             web_enabled: this.webEnabled,
             web_host: this.webHost,
+            domains: this.domains
+              .filter((entry) => entry.domain || entry.bucket)
+              .map((entry) => ({
+                domain: entry.domain,
+                bucket: entry.bucket,
+              })),
+            trace_sink: this.traceSink,
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
           },
@@ -474,5 +557,16 @@ export default {
 
 .maxwidth {
   max-width: 38rem;
+}
+
+.domain-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+}
+
+.domain-field {
+  flex: 1 1 16rem;
 }
 </style>

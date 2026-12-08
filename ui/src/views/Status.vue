@@ -66,6 +66,23 @@
             >
               {{ $t("status.open_webapp") }}
             </NsButton>
+            <div v-if="this.webHost && this.webEnabled" class="mg-bottom">
+              <NsButton
+                v-if="!adminToken"
+                kind="ghost"
+                :icon="Password20"
+                :loading="loading.adminToken"
+                @click="showAdminToken"
+              >
+                {{ $t("status.show_admin_token") }}
+              </NsButton>
+              <template v-else>
+                <code class="break-word">{{ adminToken }}</code>
+                <NsButton kind="ghost" :icon="Copy20" @click="copyAdminToken">
+                  {{ copied ? $t("status.copied") : $t("status.copy") }}
+                </NsButton>
+              </template>
+            </div>
             <NsButton
               v-else
               kind="ghost"
@@ -87,6 +104,37 @@
           :loading="loading.getStatus || loading.getConfiguration"
           class="min-height-card"
         />
+      </cv-column>
+      <cv-column :md="4" :max="4">
+        <NsInfoCard
+          light
+          :title="$t('status.backup_destination')"
+          :description="$t('status.backup_destination_description')"
+          :icon="DataBackup20"
+          :loading="loading.backupConfig"
+          :isErrorShown="error.backupConfig"
+          :errorTitle="$t('status.backup_destination')"
+          :errorDescription="error.backupConfig"
+          class="min-height-card"
+        >
+          <template slot="content">
+            <NsButton
+              v-if="!backupConfig"
+              kind="ghost"
+              :icon="View16"
+              :loading="loading.backupConfig"
+              @click="showBackupConfig"
+            >
+              {{ $t("status.show_backup_destination") }}
+            </NsButton>
+            <template v-else>
+              <pre class="break-word backup-config">{{ backupConfigText }}</pre>
+              <NsButton kind="ghost" :icon="Copy20" @click="copyBackupConfig">
+                {{ copiedBackup ? $t("status.copied") : $t("status.copy") }}
+              </NsButton>
+            </template>
+          </template>
+        </NsInfoCard>
       </cv-column>
       <cv-column :md="4" :max="4">
         <NsInfoCard
@@ -322,6 +370,8 @@ export default {
       redirectTimeout: 0,
       webHost: "",
       webEnabled: true,
+      adminToken: "",
+      copied: false,
       status: {
         instance: "",
         services: [],
@@ -335,11 +385,13 @@ export default {
         listBackupRepositories: false,
         listBackups: false,
         getConfiguration: false,
+        adminToken: false,
       },
       error: {
         getStatus: "",
         listBackupRepositories: "",
         listBackups: "",
+        adminToken: "",
       },
     };
   },
@@ -391,6 +443,51 @@ export default {
   methods: {
     goToWebapp() {
       window.open(`https://${this.webHost}/ui/`, "_blank");
+    },
+    async showAdminToken() {
+      this.loading.adminToken = true;
+      this.error.adminToken = "";
+      const taskAction = "admin-token";
+      const eventId = this.getUuid();
+      this.core.$root.$once(
+        `${taskAction}-aborted-${eventId}`,
+        this.showAdminTokenAborted
+      );
+      this.core.$root.$once(
+        `${taskAction}-completed-${eventId}`,
+        this.showAdminTokenCompleted
+      );
+      const res = await to(
+        this.createModuleTaskForApp(this.instanceName, {
+          action: taskAction,
+          extra: {
+            title: this.$t("action." + taskAction),
+            isNotificationHidden: true,
+            eventId,
+          },
+        })
+      );
+      const err = res[0];
+      if (err) {
+        console.error(`error creating task ${taskAction}`, err);
+        this.error.adminToken = this.getErrorMessage(err);
+        this.loading.adminToken = false;
+      }
+    },
+    showAdminTokenAborted(taskResult, taskContext) {
+      console.error(`${taskContext.action} aborted`, taskResult);
+      this.error.adminToken = this.$t("error.generic_error");
+      this.loading.adminToken = false;
+    },
+    showAdminTokenCompleted(taskContext, taskResult) {
+      this.adminToken = taskResult.output.admin_token;
+      this.loading.adminToken = false;
+    },
+    copyAdminToken() {
+      navigator.clipboard.writeText(this.adminToken).then(() => {
+        this.copied = true;
+        setTimeout(() => (this.copied = false), 2000);
+      });
     },
     async getConfiguration() {
       this.loading.getConfiguration = true;

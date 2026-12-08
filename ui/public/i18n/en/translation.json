@@ -22,7 +22,13 @@
     "not_configured": "Not configured",
     "open_webapp": "Open Garage",
     "configure": "Configure",
-    "garage_webapp": "Garage web admin"
+    "garage_webapp": "Garage web admin",
+    "show_admin_token": "Show admin token",
+    "copy": "Copy",
+    "copied": "Copied",
+    "backup_destination": "Backup destination",
+    "backup_destination_description": "Use this Garage instance as an S3 destination for NS8 backups",
+    "show_backup_destination": "Show S3 settings"
   },
   "settings": {
     "title": "Settings",
@@ -40,7 +46,16 @@
     "host_format": "Must be a valid fully qualified domain name",
     "s3_host": "S3 API hostname (FQDN)",
     "web_enabled": "Web admin portal",
-    "web_host": "Web admin hostname (FQDN)"
+    "web_host": "Web admin hostname (FQDN)",
+    "file_domains": "File hosting domains",
+    "file_domains_hint": "Each domain serves its bucket as a static website through Garage (index.html by default). Missing buckets are created; upload files and create S3 keys in the Garage web admin.",
+    "domain": "Domain",
+    "bucket": "Bucket",
+    "add_domain": "Add domain",
+    "remove": "Remove",
+    "domain_incomplete": "Enter both a domain and a bucket, or remove the row.",
+    "trace_sink": "OpenTelemetry endpoint (optional)",
+    "trace_sink_hint": "OTLP gRPC address of your collector, such as http://collector:4317, to export Garage traces"
   },
   "about": {
     "title": "About"
@@ -56,7 +71,9 @@
     "get-name": "Get name",
     "list-backup-repositories": "List backup repositories",
     "list-backups": "List backups",
-    "list-installed-modules": "List installed modules"
+    "list-installed-modules": "List installed modules",
+    "admin-token": "Get admin token",
+    "s3-backup-config": "Get backup destination"
   },
   "error": {
     "error": "Error",

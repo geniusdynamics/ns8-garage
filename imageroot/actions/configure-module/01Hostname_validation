@@ -26,3 +26,13 @@ for field, saved in (("s3_host", "S3_HOST"), ("web_host", "WEB_HOST")):
         json.dump([{"field": field, "parameter": field, "value": host,
                     "error": "domain_already_used_in_traefik"}], fp=sys.stdout)
         sys.exit(2)
+
+# The file hosting domains too
+saved_domains = {entry.get("domain") for entry in json.loads(os.environ.get("FILE_DOMAINS") or "[]")}
+for entry in data.get("domains") or []:
+    host = (entry.get("domain") or "").strip()
+    if host and host not in saved_domains and agent.http_route_in_use(domain=host):
+        agent.set_status("validation-failed")
+        json.dump([{"field": "domains", "parameter": "domains", "value": host,
+                    "error": "domain_already_used_in_traefik"}], fp=sys.stdout)
+        sys.exit(2)

@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
+import json
 import agent
 import os
 
@@ -14,5 +15,7 @@ configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='conf
     "web_enabled": os.environ.get("WEB_ENABLED", "true") == "true",
     "http2https": os.environ.get("TRAEFIK_HTTP2HTTPS", "True") == "True",
     "lets_encrypt": False,
+    "domains": json.loads(os.environ.get("FILE_DOMAINS") or "[]"),
+    "trace_sink": os.environ.get("GARAGE_TRACE_SINK", ""),
 })
 agent.assert_exp(configure_retval['exit_code'] == 0, "The configure-module subtask failed!")
