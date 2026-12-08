@@ -31,14 +31,13 @@ Check if garage configuration reads back
 
 Check if garage works as expected
     # The web admin UI answers on the admin route
-    ${rc} =    Execute Command    bash -c 'for i in $(seq 1 60); do code=$(curl -k -s -o /dev/null -w "%{http_code}" --resolve ${WEB_HOST}:443:127.0.0.1 https://${WEB_HOST}/ui/); [ "$code" = "200" ] && exit 0; sleep 5; done; exit 1'
+    ${rc} =    Execute Command    bash -c 'for i in $(seq 1 60); do curl -k -s -o /dev/null -f --resolve ${WEB_HOST}:443:127.0.0.1 https://${WEB_HOST}/ui/ && exit 0; sleep 5; done; exit 1'
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
-    # The S3 API answers too: 403 without credentials is the expected answer
-    ${output}  ${rc} =    Execute Command    bash -c 'for i in $(seq 1 60); do code=$(curl -k -s -o /dev/null -w "%{http_code}" --resolve ${S3_HOST}:443:127.0.0.1 https://${S3_HOST}/); [ "$code" != "000" ] && echo "$code" && exit 0; sleep 5; done; exit 1'
-    ...    return_rc=True
+    # The S3 API answers too: its AccessDenied error without credentials
+    ${rc} =    Execute Command    bash -c 'for i in $(seq 1 60); do curl -k -s --resolve ${S3_HOST}:443:127.0.0.1 https://${S3_HOST}/ | grep -q AccessDenied && exit 0; sleep 5; done; exit 1'
+    ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
-    Should Match Regexp    ${output}    ^(200|400|403)$
 
 Check if garage is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
