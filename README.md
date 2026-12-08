@@ -33,8 +33,20 @@ Let's assume the instance is named `garage1`.
 - `web_enabled` / `web_host`: publish the Garage web admin UI (at `/ui/`) and
   the Admin API. Turn it off and the route is removed; the Admin API stays on
   the node's loopback for the CLI.
-- `http2https`, `lets_encrypt`: as for every NS8 module; both routes share
+- `http2https`, `lets_encrypt`: as for every NS8 module; all routes share
   them.
+
+### File hosting domains
+
+`domains` is a list of `{domain, bucket}` pairs. Each domain serves its bucket
+as a static website through Garage's web endpoint, with its own Traefik route:
+
+    "domains": [{"domain": "files.example.org", "bucket": "tenant-a"}]
+
+The bucket is created when it does not exist. Remove an entry and its route and
+bucket alias are removed (the bucket and its data are kept). `index.html` is
+served by default; set other documents, quotas or lifecycle rules, and create
+S3 keys to upload files, in the Garage web admin at `https://<web_host>/ui/`.
 
 On the first start the node is assigned to the cluster layout and the layout is
 applied automatically (capacity = the data volume's size). Nothing else is
