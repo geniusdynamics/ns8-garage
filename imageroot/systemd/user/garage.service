@@ -1,0 +1,39 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+#
+# This systemd unit starts a Garage instance using Podman.
+#
+
+[Unit]
+Description=Podman garage.service
+Requires=garage-app.service
+Before=garage-app.service
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=-%S/state/environment
+Restart=always
+TimeoutStopSec=70
+ExecStartPre=/bin/rm -f %t/garage.pid %t/garage.pod-id
+# One published port per endpoint:
+#  - S3 API (TCP_PORT_S3, 3900)
+#  - web admin and API (TCP_PORT_ADMIN, 3903)
+#  - bucket websites (TCP_PORT_WEB, 3902)
+ExecStartPre=/usr/bin/podman pod create --infra-conmon-pidfile %t/garage.pid \
+    --pod-id-file %t/garage.pod-id \
+    --name garage \
+    --publish 127.0.0.1:${TCP_PORT_S3}:3900 \
+    --publish 127.0.0.1:${TCP_PORT_ADMIN}:3903 \
+    --publish 127.0.0.1:${TCP_PORT_WEB}:3902 \
+    --replace
+ExecStart=/usr/bin/podman pod start --pod-id-file %t/garage.pod-id
+ExecStop=/usr/bin/podman pod stop --ignore --pod-id-file %t/garage.pod-id -t 10
+ExecStopPost=/usr/bin/podman pod rm --ignore -f --pod-id-file %t/garage.pod-id
+PIDFile=%t/garage.pid
+Type=forking
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,38 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+[Unit]
+Description=Podman garage-app.service
+BindsTo=garage.service
+After=garage.service
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+Restart=always
+RestartSec=10
+TimeoutStopSec=70
+ExecStartPre=/bin/rm -f %t/garage-app.pid %t/garage-app.ctr-id
+ExecStart=/usr/bin/podman run --conmon-pidfile %t/garage-app.pid \
+    --cidfile %t/garage-app.ctr-id --cgroups=no-conmon \
+    --pod-id-file %t/garage.pod-id --replace -d --name garage-app \
+    --volume=%S/state/garage.toml:/etc/garage.toml:ro,Z \
+    --volume=%S/state/secrets:/etc/garage-secrets:ro,Z \
+    --volume garage-meta:/var/lib/garage/meta:Z \
+    --volume garage-data:/var/lib/garage/data:Z \
+    ${GARAGE_IMAGE}
+# Assign this node to the cluster layout and apply it on first start, so a
+# fresh instance is usable without CLI commands (bin/garage-layout)
+ExecStartPost=/usr/bin/bash -c 'for i in $(seq 1 60); do runagent -m $MODULE_ID garage-layout && exit 0; sleep 5; done; exit 1'
+ExecStop=/usr/bin/podman stop --ignore --cidfile %t/garage-app.ctr-id -t 10
+ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/garage-app.ctr-id
+ExecReload=/usr/bin/podman kill -s HUP garage-app
+SyslogIdentifier=%u
+PIDFile=%t/garage-app.pid
+Type=forking
+
+[Install]
+WantedBy=default.target

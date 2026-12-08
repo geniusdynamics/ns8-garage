@@ -12,4 +12,6 @@ set -e
 # Redirect any output to the journal (stderr)
 exec 1>&2
 
-systemctl --user try-restart kickstart.service
+if systemctl --user -q is-active garage.service; then
+    systemctl --user restart garage.service garage-app.service
+fi

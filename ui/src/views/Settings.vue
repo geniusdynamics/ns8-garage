@@ -23,16 +23,39 @@
       <cv-column>
         <cv-tile light>
           <cv-form @submit.prevent="configureModule">
-            <cv-text-input
-              :label="$t('settings.kickstart_fqdn')"
-              placeholder="kickstart.example.org"
-              v-model.trim="host"
+            <NsTextInput
+              :label="$t('settings.s3_host')"
+              placeholder="s3.garage.example.org"
+              v-model.trim="s3Host"
               class="mg-bottom"
-              :invalid-message="$t(error.host)"
+              :invalid-message="$t(error.s3_host)"
               :disabled="loading.getConfiguration || loading.configureModule"
-              ref="host"
+              ref="s3Host"
+            />
+            <NsToggle
+              value="webEnabled"
+              :label="$t('settings.web_enabled')"
+              v-model="webEnabled"
+              :disabled="loading.getConfiguration || loading.configureModule"
+              class="mg-bottom"
             >
-            </cv-text-input>
+              <template slot="text-left">{{
+                $t("settings.disabled")
+              }}</template>
+              <template slot="text-right">{{
+                $t("settings.enabled")
+              }}</template>
+            </NsToggle>
+            <NsTextInput
+              v-if="webEnabled"
+              :label="$t('settings.web_host')"
+              placeholder="garage.example.org"
+              v-model.trim="webHost"
+              class="mg-bottom"
+              :invalid-message="$t(error.web_host)"
+              :disabled="loading.getConfiguration || loading.configureModule"
+              ref="webHost"
+            />
             <NsToggle
               value="letsEncrypt"
               :label="core.$t('apps_lets_encrypt.request_https_certificate')"
@@ -80,7 +103,7 @@
                 />
               </cv-column>
             </cv-row>
-            <cv-toggle
+            <NsToggle
               value="httpToHttps"
               :label="$t('settings.http_to_https')"
               v-model="isHttpToHttpsEnabled"
@@ -93,14 +116,7 @@
               <template slot="text-right">{{
                 $t("settings.enabled")
               }}</template>
-            </cv-toggle>
-            <!-- advanced options -->
-            <cv-accordion ref="accordion" class="maxwidth mg-bottom">
-              <cv-accordion-item :open="toggleAccordion[0]">
-                <template slot="title">{{ $t("settings.advanced") }}</template>
-                <template slot="content"> </template>
-              </cv-accordion-item>
-            </cv-accordion>
+            </NsToggle>
             <cv-row v-if="error.configureModule">
               <cv-column>
                 <NsInlineNotification
@@ -188,7 +204,9 @@ export default {
       status: {},
       validationErrorDetails: [],
       urlCheckInterval: null,
-      host: "",
+      s3Host: "",
+      webEnabled: true,
+      webHost: "",
       isLetsEncryptEnabled: false,
       isLetsEncryptCurrentlyEnabled: false,
       isHttpToHttpsEnabled: true,
@@ -201,6 +219,8 @@ export default {
         getConfiguration: "",
         configureModule: "",
         host: "",
+        s3_host: "",
+        web_host: "",
         lets_encrypt: "",
         http2https: "",
         getStatus: false,
@@ -321,24 +341,34 @@ export default {
     },
     getConfigurationCompleted(taskContext, taskResult) {
       const config = taskResult.output;
-      this.host = config.host;
+      this.s3Host = config.s3_host;
+      this.webEnabled = config.web_enabled;
+      this.webHost = config.web_host;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isLetsEncryptCurrentlyEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
 
       this.loading.getConfiguration = false;
-      this.focusElement("host");
+      this.focusElement("s3Host");
     },
     validateConfigureModule() {
       this.clearErrors(this);
       this.validationErrorDetails = [];
 
       let isValidationOk = true;
-      if (!this.host) {
-        this.error.host = "common.required";
+      if (!this.s3Host) {
+        this.error.s3_host = "common.required";
 
         if (isValidationOk) {
-          this.focusElement("host");
+          this.focusElement("s3Host");
+        }
+        isValidationOk = false;
+      }
+      if (this.webEnabled && !this.webHost) {
+        this.error.web_host = "common.required";
+
+        if (isValidationOk) {
+          this.focusElement("webHost");
         }
         isValidationOk = false;
       }
@@ -397,7 +427,9 @@ export default {
         this.createModuleTaskForApp(this.instanceName, {
           action: taskAction,
           data: {
-            host: this.host,
+            s3_host: this.s3Host,
+            web_enabled: this.webEnabled,
+            web_host: this.webHost,
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
           },
