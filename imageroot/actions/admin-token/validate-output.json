@@ -1,0 +1,16 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Get the Garage Admin API token",
+    "$id": "http://nethserver.org/json-schema/task/input/garage/admin-token",
+    "description": "Get the Garage Admin API token",
+    "type": "object",
+    "required": [
+        "admin_token"
+    ],
+    "properties": {
+        "admin_token": {
+            "type": "string",
+            "description": "Token for the Garage web admin UI and Admin API"
+        }
+    }
+}

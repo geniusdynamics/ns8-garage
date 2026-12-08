@@ -24,6 +24,10 @@ agent.set_env("WEB_HOST", web_host)
 agent.set_env("WEB_ENABLED", "true" if web_enabled else "false")
 agent.set_env("TRAEFIK_HTTP2HTTPS", h2hs)
 
+# Optional OpenTelemetry collector for Garage traces
+trace_sink = (data.get("trace_sink") or "").strip()
+agent.set_env("GARAGE_TRACE_SINK", trace_sink)
+
 state_dir = os.environ["AGENT_STATE_DIR"]
 
 # Secrets live in files under state/secrets (mode 0600), never in Redis.
@@ -38,6 +42,7 @@ for name, length in (("rpc_secret", 32), ("admin_token", 24), ("metrics_token", 
         with os.fdopen(fd, "w") as f:
             f.write(secrets.token_hex(length) + "\n")
 
+trace_line = f'trace_sink = "{trace_sink}"' if trace_sink else ""
 garage_toml = f"""\
 # Rendered by configure-module, do not edit: change the module settings
 metadata_dir = "/var/lib/garage/meta"
@@ -64,8 +69,11 @@ bind_addr = "[::]:3902"
 api_bind_addr = "[::]:3903"
 admin_token_file = "/etc/garage-secrets/admin_token"
 metrics_token_file = "/etc/garage-secrets/metrics_token"
-metrics_require_token = true
-"""
+# Prometheus cannot authenticate per target in ns8-metrics: the metrics are
+# cluster counters only (no bucket or object data), so they are served
+# without the token. The Admin API still requires admin_token.
+metrics_require_token = false
+{trace_line}"""
 
 # Atomic write, readable only by the module user
 tmp = "garage.toml.tmp." + str(os.getpid())

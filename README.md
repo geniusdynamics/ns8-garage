@@ -61,6 +61,23 @@ The S3 endpoints are `https://<s3_host>` (path style) and
 `https://<bucket>.<s3_host>` (virtual-host style, needs wildcard DNS and a
 matching certificate).
 
+## Metrics, tracing and the admin token
+
+- **Prometheus metrics**: Garage's `/metrics` endpoint (Admin API port) is
+  published as a target to the NS8 metrics module (`module/<id>/metrics_targets`,
+  `metrics-target-changed` event), with the Admin API port also bound on the
+  cluster VPN address so Prometheus can scrape it from any node. The metrics
+  are cluster counters (no bucket or object data), so the endpoint does not
+  require the token; the Admin API still does. The metrics module provisions
+  the target, and Grafana can chart it.
+- **Traces**: set `trace_sink` to your OpenTelemetry collector's OTLP gRPC
+  address (e.g. `http://collector:4317`); Garage then exports its traces and
+  Grafana can read them from the collector's backend (Tempo, Elasticsearch,
+  ...). Empty disables tracing.
+- **Admin token**: the web admin at `https://<web_host>/ui/` asks for the
+  Admin API token. Show and copy it from the module's Status page, or read it
+  with `runagent -m garage1 cat state/secrets/admin_token`.
+
 ## Storage
 
 - `garage-meta`: metadata (LMDB), on the module's default storage.

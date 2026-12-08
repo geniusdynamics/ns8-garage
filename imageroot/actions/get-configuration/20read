@@ -25,6 +25,7 @@ config["web_enabled"] = os.getenv("WEB_ENABLED", "true") == "true"
 config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS", "True") == "True"
 config["lets_encrypt"] = agent.get_route(os.environ['MODULE_ID']).get('lets_encrypt', False)
 config["domains"] = json.loads(os.environ.get("FILE_DOMAINS") or "[]")
+config["trace_sink"] = os.getenv("GARAGE_TRACE_SINK", "")
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)

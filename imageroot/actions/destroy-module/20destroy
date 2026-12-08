@@ -40,3 +40,8 @@ for instance in instances:
         data={'instance': instance},
     )
     agent.assert_exp(response['exit_code'] == 0)
+
+# Remove the Prometheus target published by configure-module/15publish_metrics
+rdb = agent.redis_connect(privileged=True)
+rdb.hdel(f"module/{os.environ['MODULE_ID']}/metrics_targets", "garage")
+rdb.publish(f"module/{os.environ['MODULE_ID']}/event/metrics-target-changed", "{}")

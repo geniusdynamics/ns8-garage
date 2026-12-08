@@ -117,6 +117,14 @@
                 $t("settings.enabled")
               }}</template>
             </NsToggle>
+            <NsTextInput
+              :label="$t('settings.trace_sink')"
+              :helperText="$t('settings.trace_sink_hint')"
+              placeholder="http://collector:4317"
+              v-model.trim="traceSink"
+              class="mg-bottom"
+              :disabled="loading.getConfiguration || loading.configureModule"
+            />
             <!-- file hosting domains -->
             <h4 class="mg-bottom-sm">{{ $t("settings.file_domains") }}</h4>
             <p class="mg-bottom">{{ $t("settings.file_domains_hint") }}</p>
@@ -254,6 +262,7 @@ export default {
       webEnabled: true,
       webHost: "",
       domains: [],
+      traceSink: "",
       isLetsEncryptEnabled: false,
       isLetsEncryptCurrentlyEnabled: false,
       isHttpToHttpsEnabled: true,
@@ -399,6 +408,7 @@ export default {
       this.webEnabled = config.web_enabled;
       this.webHost = config.web_host;
       this.domains = (config.domains || []).map((entry) => ({ ...entry }));
+      this.traceSink = config.trace_sink;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isLetsEncryptCurrentlyEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
@@ -502,6 +512,7 @@ export default {
                 domain: entry.domain,
                 bucket: entry.bucket,
               })),
+            trace_sink: this.traceSink,
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
           },

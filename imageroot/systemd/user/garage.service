@@ -15,6 +15,9 @@ Before=garage-app.service
 [Service]
 Environment=PODMAN_SYSTEMD_UNIT=%n
 EnvironmentFile=-%S/state/environment
+# Written by configure-module/15publish_metrics: publishes the Admin API port
+# on the cluster VPN address for Prometheus
+EnvironmentFile=-%S/state/garage-runtime.env
 Restart=always
 TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/garage.pid %t/garage.pod-id
@@ -28,6 +31,7 @@ ExecStartPre=/usr/bin/podman pod create --infra-conmon-pidfile %t/garage.pid \
     --publish 127.0.0.1:${TCP_PORT_S3}:3900 \
     --publish 127.0.0.1:${TCP_PORT_ADMIN}:3903 \
     --publish 127.0.0.1:${TCP_PORT_WEB}:3902 \
+    $GARAGE_PUBLISH_METRICS \
     --replace
 ExecStart=/usr/bin/podman pod start --pod-id-file %t/garage.pod-id
 ExecStop=/usr/bin/podman pod stop --ignore --pod-id-file %t/garage.pod-id -t 10
