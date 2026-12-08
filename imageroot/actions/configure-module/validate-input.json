@@ -68,6 +68,12 @@
                     }
                 }
             }
+        },
+        "trace_sink": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^$|^https?://[^\\s\"\\\\]+$",
+            "description": "OTLP gRPC endpoint for traces, such as http://collector:4317"
         }
     }
 }

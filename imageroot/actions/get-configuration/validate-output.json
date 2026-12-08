@@ -57,6 +57,10 @@
                     }
                 }
             }
+        },
+        "trace_sink": {
+            "type": "string",
+            "description": "OpenTelemetry OTLP endpoint for traces"
         }
     }
 }

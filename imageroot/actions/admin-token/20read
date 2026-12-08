@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The Admin API token, for signing in to the Garage web admin UI.
+# Not named like a read-only action (get-, list-, show-, read-): the token is a
+# secret, and those actions are open to every module with the reader role.
+
+import json
+import os
+import sys
+
+path = os.path.join(os.environ["AGENT_STATE_DIR"], "secrets", "admin_token")
+try:
+    with open(path) as f:
+        token = f.read().strip()
+except OSError:
+    token = ""
+
+json.dump({"admin_token": token}, fp=sys.stdout)

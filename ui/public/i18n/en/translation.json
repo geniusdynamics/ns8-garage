@@ -22,7 +22,10 @@
     "not_configured": "Not configured",
     "open_webapp": "Open Garage",
     "configure": "Configure",
-    "garage_webapp": "Garage web admin"
+    "garage_webapp": "Garage web admin",
+    "show_admin_token": "Show admin token",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "settings": {
     "title": "Settings",
@@ -47,7 +50,9 @@
     "bucket": "Bucket",
     "add_domain": "Add domain",
     "remove": "Remove",
-    "domain_incomplete": "Enter both a domain and a bucket, or remove the row."
+    "domain_incomplete": "Enter both a domain and a bucket, or remove the row.",
+    "trace_sink": "OpenTelemetry endpoint (optional)",
+    "trace_sink_hint": "OTLP gRPC address of your collector, such as http://collector:4317, to export Garage traces"
   },
   "about": {
     "title": "About"
@@ -63,7 +68,8 @@
     "get-name": "Get name",
     "list-backup-repositories": "List backup repositories",
     "list-backups": "List backups",
-    "list-installed-modules": "List installed modules"
+    "list-installed-modules": "List installed modules",
+    "admin-token": "Get admin token"
   },
   "error": {
     "error": "Error",

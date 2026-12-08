@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Publish Garage's Prometheus metrics endpoint to the NS8 metrics module:
+#  - the Admin API port is also published on the node cluster VPN address, so
+#    Prometheus (which may run on another node) can scrape it;
+#  - the target is announced in module/<id>/metrics_targets, then the
+#    metrics-target-changed event lets ns8-metrics provision it.
+# See https://github.com/NethServer/ns8-metrics.
+
+import json
+import os
+import sys
+
+import agent
+
+module_id = os.environ["MODULE_ID"]
+admin_port = os.environ["TCP_PORT_ADMIN"]
+
+rdb = agent.redis_connect(privileged=True)
+vpn_address = rdb.hget(f"node/{os.environ['NODE_ID']}/vpn", "ip_address") or ""
+
+# Read by garage.service (EnvironmentFile)
+runtime = ""
+if vpn_address:
+    runtime = f"GARAGE_PUBLISH_METRICS=--publish {vpn_address}:{admin_port}:3903\n"
+tmp = "garage-runtime.env.tmp." + str(os.getpid())
+with open(tmp, "w") as f:
+    f.write(runtime)
+os.replace(tmp, "garage-runtime.env")
+
+key = f"module/{module_id}/metrics_targets"
+if vpn_address:
+    targets = [{
+        "targets": [f"{vpn_address}:{admin_port}"],
+        "labels": {
+            "node": os.environ["NODE_ID"],  # no "_id" suffix for Metrics
+            "__metrics_path__": "/metrics",
+        },
+    }]
+    # JSON is valid YAML
+    rdb.hset(key, "garage", json.dumps(targets))
+    print(f"Prometheus target published: {vpn_address}:{admin_port}", file=sys.stderr)
+else:
+    rdb.hdel(key, "garage")
+    print(agent.SD_WARNING + "No cluster VPN address: Prometheus target removed", file=sys.stderr)
+rdb.publish(f"module/{module_id}/event/metrics-target-changed", "{}")

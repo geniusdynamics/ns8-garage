@@ -45,6 +45,12 @@ Check if garage works as expected
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+Check if garage metrics are exposed
+    # /metrics needs no token (metrics_require_token = false)
+    ${rc} =    Execute Command    bash -c 'for i in $(seq 1 60); do curl -k -s -o /dev/null -f --resolve ${WEB_HOST}:443:127.0.0.1 https://${WEB_HOST}/metrics && exit 0; sleep 5; done; exit 1'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
 Check if garage is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
     ...    return_rc=True  return_stdout=False
