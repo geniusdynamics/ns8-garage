@@ -18,7 +18,7 @@ reponame="garage"
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.36.0
 # renovate: datasource=docker packageName=docker.io/dxflrs/garage
-GARAGE_VERSION=2.6.0
+GARAGE_VERSION=v2.6.0
 
 # Create a new empty container image
 container=$(buildah from scratch)
