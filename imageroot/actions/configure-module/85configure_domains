@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# File hosting domains: every domain serves a bucket as a static website through
+# Garage's S3 web endpoint, with a Traefik route. The bucket is created when it
+# does not exist; buckets and S3 keys are managed in Garage's web admin UI.
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+import agent
+
+data = json.load(sys.stdin)
+previous = json.loads(os.environ.get("FILE_DOMAINS") or "[]")
+domains = data["domains"] if "domains" in data else previous
+
+# Normalize and validate
+clean = []
+seen = set()
+for entry in domains:
+    domain = (entry.get("domain") or "").strip().lower()
+    bucket = (entry.get("bucket") or "").strip()
+    if not domain and not bucket:
+        continue
+    if not domain or not bucket or domain in seen:
+        agent.set_status("validation-failed")
+        json.dump([{"field": "domains", "parameter": "domains", "value": "",
+                    "error": "domain_incomplete"}], fp=sys.stdout)
+        sys.exit(3)
+    seen.add(domain)
+    clean.append({"domain": domain, "bucket": bucket})
+
+
+def garage(*args, check=True):
+    proc = subprocess.run(["podman", "exec", "garage-app", "/garage", "-c", "/etc/garage.toml", *args],
+                          capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise RuntimeError(f"garage {' '.join(args)} failed: {(proc.stderr or proc.stdout).strip()}")
+    return proc
+
+
+def route_instance(domain):
+    # A stable Traefik instance name per domain
+    return os.environ["MODULE_ID"] + "-files-" + re.sub(r"[^a-z0-9]+", "-", domain).strip("-")[:40]
+
+
+# Domains that left the list: drop their alias and route. The bucket is kept.
+for entry in previous:
+    if not any(e["domain"] == entry["domain"] and e["bucket"] == entry["bucket"] for e in clean):
+        garage("bucket", "unalias", entry["bucket"], entry["domain"], check=False)
+
+h2hs = os.environ.get("TRAEFIK_HTTP2HTTPS", "True") == "True"
+le = agent.get_route(os.environ["MODULE_ID"]).get("lets_encrypt", False)
+
+for entry in clean:
+    # 409 when it already exists: fine
+    garage("bucket", "create", entry["bucket"], check=False)
+    garage("bucket", "alias", entry["bucket"], entry["domain"])
+    garage("bucket", "website", "--allow", entry["bucket"])
+    agent.set_route({
+        "instance": route_instance(entry["domain"]),
+        "url": "http://127.0.0.1:" + os.environ["TCP_PORT_WEB"],
+        "host": entry["domain"],
+        "http2https": h2hs,
+        "lets_encrypt": le,
+    })
+
+# Remove the routes of the domains that are gone
+served = {e["domain"] for e in clean}
+for entry in previous:
+    if entry["domain"] in served:
+        continue
+    instance = route_instance(entry["domain"])
+    if agent.get_route(instance):
+        traefik_id = agent.resolve_agent_id("traefik@node")
+        response = agent.tasks.run(agent_id=traefik_id, action="delete-route",
+                                   data={"instance": instance})
+        agent.assert_exp(response["exit_code"] == 0)
+
+agent.set_env("FILE_DOMAINS", json.dumps(clean))

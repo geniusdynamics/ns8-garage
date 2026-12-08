@@ -5,10 +5,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# Remove the Traefik routes (S3 API and web admin)
+# Remove the Traefik routes (S3 API, web admin, file hosting domains)
 
 import json
 import os
+import re
 import sys
 
 import agent
@@ -26,6 +27,9 @@ if traefik_id is None:
 instances = [os.environ['MODULE_ID']]
 if os.environ.get("WEB_HOST"):
     instances.append(os.environ['MODULE_ID'] + '-admin')
+for entry in json.loads(os.environ.get("FILE_DOMAINS") or "[]"):
+    instances.append(os.environ['MODULE_ID'] + "-files-"
+                     + re.sub(r"[^a-z0-9]+", "-", entry["domain"]).strip("-")[:40])
 
 for instance in instances:
     if not agent.get_route(instance):

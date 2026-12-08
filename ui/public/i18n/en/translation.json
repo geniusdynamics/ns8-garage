@@ -40,7 +40,14 @@
     "host_format": "Must be a valid fully qualified domain name",
     "s3_host": "S3 API hostname (FQDN)",
     "web_enabled": "Web admin portal",
-    "web_host": "Web admin hostname (FQDN)"
+    "web_host": "Web admin hostname (FQDN)",
+    "file_domains": "File hosting domains",
+    "file_domains_hint": "Each domain serves its bucket as a static website through Garage (index.html by default). Missing buckets are created; upload files and create S3 keys in the Garage web admin.",
+    "domain": "Domain",
+    "bucket": "Bucket",
+    "add_domain": "Add domain",
+    "remove": "Remove",
+    "domain_incomplete": "Enter both a domain and a bucket, or remove the row."
   },
   "about": {
     "title": "About"
