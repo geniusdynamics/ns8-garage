@@ -108,6 +108,37 @@
       <cv-column :md="4" :max="4">
         <NsInfoCard
           light
+          :title="$t('status.backup_destination')"
+          :description="$t('status.backup_destination_description')"
+          :icon="DataBackup20"
+          :loading="loading.backupConfig"
+          :isErrorShown="error.backupConfig"
+          :errorTitle="$t('status.backup_destination')"
+          :errorDescription="error.backupConfig"
+          class="min-height-card"
+        >
+          <template slot="content">
+            <NsButton
+              v-if="!backupConfig"
+              kind="ghost"
+              :icon="View16"
+              :loading="loading.backupConfig"
+              @click="showBackupConfig"
+            >
+              {{ $t("status.show_backup_destination") }}
+            </NsButton>
+            <template v-else>
+              <pre class="break-word backup-config">{{ backupConfigText }}</pre>
+              <NsButton kind="ghost" :icon="Copy20" @click="copyBackupConfig">
+                {{ copiedBackup ? $t("status.copied") : $t("status.copy") }}
+              </NsButton>
+            </template>
+          </template>
+        </NsInfoCard>
+      </cv-column>
+      <cv-column :md="4" :max="4">
+        <NsInfoCard
+          light
           :title="installationNodeTitle"
           :titleTooltip="installationNodeTitleTooltip"
           :description="$t('status.installation_node')"
