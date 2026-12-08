@@ -1,0 +1,38 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Assign the local Garage node to the cluster layout and apply it, on first
+# start only, so a fresh instance needs no CLI commands.
+# The Garage image has no shell: everything runs through `podman exec` and the
+# garage binary.
+
+set -e
+
+garage() {
+    podman exec garage-app /garage -c /etc/garage.toml "$@"
+}
+
+# The daemon must be up and have made its node key
+node=$(garage node id -q 2>/dev/null | cut -d@ -f1)
+if [ -z "$node" ]; then
+    exit 1
+fi
+
+# layout show prints the 16-character prefix of the node id
+if garage layout show 2>/dev/null | grep -q "${node:0:16}"; then
+    exit 0  # already assigned
+fi
+
+# The capacity is the free space of the data volume, which is on the
+# administrator-selected disk when one is assigned
+mountpoint=$(podman volume inspect garage-data --format '{{.Mountpoint}}')
+capacity=$(df -B1 --output=size "$mountpoint" | tail -n 1)
+
+garage layout assign -z dc1 -c "$capacity" "$node"
+version=$(garage layout show 2>/dev/null \
+    | sed -n 's/^Current cluster layout version: *\([0-9]*\).*/\1/p' | tail -n 1)
+garage layout apply --version $((version + 1))

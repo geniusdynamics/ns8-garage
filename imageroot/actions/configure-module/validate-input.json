@@ -1,23 +1,37 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
-    "title": "Configure kickstart",
-    "$id": "http://nethserver.org/json-schema/task/input/kickstart/configure-module",
-    "description": "Configure kickstart",
+    "title": "Configure garage",
+    "$id": "http://nethserver.org/json-schema/task/input/garage/configure-module",
+    "description": "Configure garage",
     "examples": [
         {
-            "host": "kickstart.domain.org",
+            "s3_host": "s3.garage.org",
+            "web_enabled": true,
+            "web_host": "garage.org",
             "http2https": true,
             "lets_encrypt": true
         }
     ],
     "type": "object",
     "required": [
-        "host"
+        "s3_host"
     ],
     "properties": {
-        "host": {
+        "s3_host": {
             "type": "string",
-            "description": "Host name for the application, like 'kickstart.domain.org'",
+            "description": "Host name of the S3 API, like 's3.garage.org'",
+            "format": "hostname",
+            "pattern": "\\."
+        },
+        "web_enabled": {
+            "type": "boolean",
+            "title": "Web admin portal",
+            "description": "Publish the Garage web admin UI and Admin API",
+            "default": true
+        },
+        "web_host": {
+            "type": "string",
+            "description": "Host name of the web admin portal and Admin API, like 'garage.org'",
             "format": "hostname",
             "pattern": "\\."
         },

@@ -14,7 +14,10 @@ request = json.load(sys.stdin)
 renv = request['environment']
 
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data={
-    "host": renv["TRAEFIK_HOST"],
-    "http2https": renv["TRAEFIK_HTTP2HTTPS"] == "True",
+    "s3_host": renv["S3_HOST"],
+    "web_host": renv.get("WEB_HOST", ""),
+    "web_enabled": renv.get("WEB_ENABLED", "true") == "true",
+    "http2https": renv.get("TRAEFIK_HTTP2HTTPS", "True") == "True",
+    "lets_encrypt": False,
 })
 agent.assert_exp(configure_retval['exit_code'] == 0, "The configure-module subtask failed!")

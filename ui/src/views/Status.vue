@@ -43,8 +43,12 @@
       <cv-column :md="4" :max="4">
         <NsInfoCard
           light
-          :title="$t('status.kickstart_webapp')"
-          :description="this.host ? this.host : $t('status.not_configured')"
+          :title="$t('status.garage_webapp')"
+          :description="
+            this.webHost && this.webEnabled
+              ? this.webHost
+              : $t('status.not_configured')
+          "
           :icon="Wikis32"
           :loading="loading.getConfiguration"
           :isErrorShown="error.getConfiguration"
@@ -54,7 +58,7 @@
         >
           <template slot="content">
             <NsButton
-              v-if="this.host"
+              v-if="this.webHost && this.webEnabled"
               kind="ghost"
               :icon="Launch20"
               :disabled="loading.getConfiguration"
@@ -316,7 +320,8 @@ export default {
       urlCheckInterval: null,
       isRedirectChecked: false,
       redirectTimeout: 0,
-      host: "",
+      webHost: "",
+      webEnabled: true,
       status: {
         instance: "",
         services: [],
@@ -385,7 +390,7 @@ export default {
   },
   methods: {
     goToWebapp() {
-      window.open(`https://${this.host}`, "_blank");
+      window.open(`https://${this.webHost}/ui/`, "_blank");
     },
     async getConfiguration() {
       this.loading.getConfiguration = true;
@@ -431,7 +436,8 @@ export default {
     },
     getConfigurationCompleted(taskContext, taskResult) {
       const config = taskResult.output;
-      this.host = config.host;
+      this.webHost = config.s3_host ? config.web_host : "";
+      this.webEnabled = config.web_enabled;
       this.loading.getConfiguration = false;
     },
     async getStatus() {

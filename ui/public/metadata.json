@@ -1,19 +1,22 @@
 {
-  "name": "kickstart",
+  "name": "garage",
   "description": {
-    "en": "My kickstart module"
+    "en": "Garage is an S3-compatible distributed object store for self-hosted deployments: a lightweight, fault-tolerant storage service for files, backups and static websites."
   },
-  "categories": [],
+  "categories": [
+    "storage",
+    "files"
+  ],
   "authors": [
     {
-      "name": "Name Surname",
-      "email": "author@yourmail.org"
+      "name": "Genius Dynamics",
+      "email": "support@genius.ke"
     }
   ],
   "docs": {
-    "documentation_url": "https://docs.kickstart.com/",
-    "bug_url": "https://github.com/NethServer/dev",
-    "code_url": "https://github.com/author/ns8-kickstart"
+    "documentation_url": "https://garagehq.deuxfleurs.fr/documentation/",
+    "bug_url": "https://github.com/geniusdynamics/ns8-garage/issues",
+    "code_url": "https://github.com/geniusdynamics/ns8-garage"
   },
-  "source": "ghcr.io/nethserver/kickstart"
+  "source": "ghcr.io/geniusdynamics/garage"
 }

@@ -13,10 +13,13 @@ request = json.load(sys.stdin)
 
 original_environment = request['environment']
 
-for evar in [
-        "TRAEFIK_HOST",
-        "TRAEFIK_HTTP2HTTPS",
+# lets_encrypt is deliberately not restored: DNS may not point here yet.
+for evar, default in [
+        ("S3_HOST", ""),
+        ("WEB_HOST", ""),
+        ("WEB_ENABLED", "true"),
+        ("TRAEFIK_HTTP2HTTPS", "True"),
     ]:
-    agent.set_env(evar, original_environment[evar])
+    agent.set_env(evar, original_environment.get(evar, default))
 
 agent.dump_env()

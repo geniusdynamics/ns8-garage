@@ -1,40 +1,75 @@
 #!/usr/bin/env python3
 
 #
-# Copyright (C) 2022 Nethesis S.r.l.
+# Copyright (C) 2026 Nethesis S.r.l.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
 import json
+import os
+import secrets
 import sys
+
 import agent
 
-# Try to parse the stdin as JSON.
-# If parsing fails, output everything to stderr
 data = json.load(sys.stdin)
-# Setup default values
-host = data.get("host")
+
+s3_host = data["s3_host"].strip()
+web_enabled = data.get("web_enabled", True)
+web_host = (data.get("web_host") or "").strip()
 h2hs = data.get("http2https", True)
 
-agent.set_env("TRAEFIK_HOST", host)
+agent.set_env("S3_HOST", s3_host)
+agent.set_env("WEB_HOST", web_host)
+agent.set_env("WEB_ENABLED", "true" if web_enabled else "false")
 agent.set_env("TRAEFIK_HTTP2HTTPS", h2hs)
 
+state_dir = os.environ["AGENT_STATE_DIR"]
 
-#This is specific to you module, so you need to change it accordingly.
-# we read a json stdin {"vars1":true, "var2":"foo", "vars3": 3} and we writ it to .config/state/environment
-# Upper case to set environment variable and minor case to read from stdin
+# Secrets live in files under state/secrets (mode 0600), never in Redis.
+# They are created once and kept: the RPC secret is the node identity and the
+# tokens are the Admin API credentials. Restore/clone bring them back.
+secrets_dir = os.path.join(state_dir, "secrets")
+os.makedirs(secrets_dir, mode=0o700, exist_ok=True)
+for name, length in (("rpc_secret", 32), ("admin_token", 24), ("metrics_token", 24)):
+    path = os.path.join(secrets_dir, name)
+    if not os.path.exists(path):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(secrets.token_hex(length) + "\n")
 
-# this values must exists in the json stdin
-# agent.set_env("MAIL_SERVER", data["mail_server"])
-# agent.set_env("LDAP_DOMAIN", data["ldap_domain"])
+garage_toml = f"""\
+# Rendered by configure-module, do not edit: change the module settings
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+replication_factor = 1
+rpc_bind_addr = "[::]:3901"
+# Secrets are files mounted from state/secrets
+rpc_secret_file = "/etc/garage-secrets/rpc_secret"
+metadata_fsync = true
+data_fsync = true
+metadata_auto_snapshot_interval = "6h"
 
-# you can add default values for the following variables
-# agent.set_env("MAIL_DOMAIN",data.get("mail_domain",""))
-# agent.set_env("WOWORKERSCOUNT",data.get("workers_count",3))
-# agent.set_env("AUXILIARYACCOUNT",data.get("auxiliary_account",True))
-# agent.set_env("ACTIVESYNC",data.get("activesync",False))
+[s3_api]
+api_bind_addr = "[::]:3900"
+s3_region = "garage"
+root_domain = ".{s3_host}"
+public_endpoint = "https://{s3_host}"
 
+[s3_web]
+bind_addr = "[::]:3902"
 
-# Make sure everything is saved inside the environment file
-# just before starting systemd unit
-#agent.dump_env()
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token_file = "/etc/garage-secrets/admin_token"
+metrics_token_file = "/etc/garage-secrets/metrics_token"
+metrics_require_token = true
+"""
+
+# Atomic write, readable only by the module user
+tmp = "garage.toml.tmp." + str(os.getpid())
+with open(tmp, "w") as f:
+    f.write(garage_toml)
+os.chmod(tmp, 0o600)
+os.replace(tmp, "garage.toml")
