@@ -35,7 +35,7 @@ state_dir = os.environ["AGENT_STATE_DIR"]
 # tokens are the Admin API credentials. Restore/clone bring them back.
 secrets_dir = os.path.join(state_dir, "secrets")
 os.makedirs(secrets_dir, mode=0o700, exist_ok=True)
-for name, length in (("rpc_secret", 32), ("admin_token", 24), ("metrics_token", 24)):
+for name, length in (("rpc_secret", 32), ("admin_token", 24)):
     path = os.path.join(secrets_dir, name)
     if not os.path.exists(path):
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -68,10 +68,10 @@ bind_addr = "[::]:3902"
 [admin]
 api_bind_addr = "[::]:3903"
 admin_token_file = "/etc/garage-secrets/admin_token"
-metrics_token_file = "/etc/garage-secrets/metrics_token"
-# Prometheus cannot authenticate per target in ns8-metrics: the metrics are
-# cluster counters only (no bucket or object data), so they are served
-# without the token. The Admin API still requires admin_token.
+# Prometheus cannot authenticate per target in ns8-metrics, and Garage asks
+# for the token whenever one is configured: no metrics_token is set, so the
+# metrics (cluster counters only, no bucket or object data) are served
+# without it. The Admin API still requires admin_token.
 metrics_require_token = false
 {trace_line}"""
 
