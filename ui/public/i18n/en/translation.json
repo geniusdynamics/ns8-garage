@@ -25,7 +25,10 @@
     "garage_webapp": "Garage web admin",
     "show_admin_token": "Show admin token",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "backup_destination": "Backup destination",
+    "backup_destination_description": "Use this Garage instance as an S3 destination for NS8 backups",
+    "show_backup_destination": "Show S3 settings"
   },
   "settings": {
     "title": "Settings",
@@ -69,7 +72,8 @@
     "list-backup-repositories": "List backup repositories",
     "list-backups": "List backups",
     "list-installed-modules": "List installed modules",
-    "admin-token": "Get admin token"
+    "admin-token": "Get admin token",
+    "s3-backup-config": "Get backup destination"
   },
   "error": {
     "error": "Error",

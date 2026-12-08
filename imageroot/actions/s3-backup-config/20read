@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The S3 settings to use this Garage instance as an NS8 backup destination
+# (Backup & Restore -> Add S3-compatible destination): endpoint, region,
+# bucket, access key and secret key.
+# Not named like a read-only action (get-, list-, show-, read-): it returns a
+# secret and those actions are open to every module with the reader role.
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+BUCKET = "ns8-backup"
+KEY_NAME = "ns8-backup"
+
+
+def garage(*args, check=True):
+    proc = subprocess.run(
+        ["podman", "exec", "garage-app", "/garage", "-c", "/etc/garage.toml", *args],
+        capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise RuntimeError(f"garage {' '.join(args)} failed: {(proc.stderr or proc.stdout).strip()}")
+    return proc
+
+
+key_file = os.path.join(os.environ["AGENT_STATE_DIR"], "secrets", "backup_key")
+key_id = ""
+secret = ""
+if os.path.exists(key_file):
+    with open(key_file) as f:
+        values = dict(line.strip().split("=", 1) for line in f if "=" in line)
+    key_id = values.get("KEY_ID", "")
+    secret = values.get("SECRET", "")
+if not (key_id and secret):
+    # The secret is shown only once by Garage: keep it in the secrets dir
+    out = garage("key", "create", KEY_NAME).stdout
+    key_id = re.search(r"Key ID:\s+(\S+)", out).group(1)
+    secret = re.search(r"Secret key:\s+(\S+)", out).group(1)
+    tmp = key_file + ".tmp." + str(os.getpid())
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(f"KEY_ID={key_id}\nSECRET={secret}\n")
+    os.replace(tmp, key_file)
+
+garage("bucket", "create", BUCKET, check=False)  # exists: fine
+garage("bucket", "allow", "--read", "--write", BUCKET, "--key", key_id, check=False)
+
+json.dump({
+    "endpoint": "https://" + os.environ.get("S3_HOST", ""),
+    "region": "garage",
+    "bucket": BUCKET,
+    "access_key_id": key_id,
+    "secret_access_key": secret,
+}, fp=sys.stdout)
